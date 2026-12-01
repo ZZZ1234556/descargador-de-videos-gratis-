@@ -1,74 +1,61 @@
 document.addEventListener('DOMContentLoaded', () => {
-    const form = document.getElementById('download-form');
-    const urlInput = document.getElementById('url-input');
-    const resultDiv = document.getElementById('result');
+    const urlInput = document.getElementById('urlInput'); // Cambia por el ID real de tu input si es diferente
+    const analyzeBtn = document.getElementById('analyzeBtn'); // Cambia por el ID de tu botón de análisis
+    const resultContainer = document.getElementById('resultContainer'); // Contenedor donde muestras el resultado
 
-    let currentUrl = '';
+    if (analyzeBtn) {
+        analyzeBtn.addEventListener('click', async () => {
+            const url = urlInput.value.trim();
+            
+            if (!url) {
+                alert('Por favor, ingresa una URL válida.');
+                return;
+            }
 
-    form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        currentUrl = urlInput.value.trim();
-        if (!currentUrl) return;
+            // Mostrar estado de carga
+            if (resultContainer) {
+                resultContainer.innerHTML = '<p>Cargando información del video...</p>';
+            }
 
-        resultDiv.innerHTML = '<p class="loading">Cargando información del video...</p>';
+            try {
+                // Petición al backend en Flask (/api/download)
+                const response = await fetch('/api/download', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ url: url, type: 'mp4' })
+                });
 
-        try {
-            // Hacemos una consulta rápida solo para obtener el título y la miniatura
-            const response = await fetch('/api/download', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ url: currentUrl, type: 'mp4' })
-            });
+                const data = await response.json();
 
-            const data = await response.json();
+                if (!response.ok) {
+                    throw new Error(data.error || 'Ocurrió un error al procesar el video.');
+                }
 
-            if (response.ok && data.success) {
-                // Mostramos la "ventanita" o tarjeta con opciones de formato
-                resultDiv.innerHTML = `
-                    <div class="video-card">
-                        <img src="${data.thumbnail}" alt="Miniatura" class="thumb">
-                        <h3>${data.title}</h3>
-                        <p>Elige el formato de descarga:</p>
-                        <div class="format-buttons">
-                            <button id="btn-mp4" class="btn format-btn">Descargar MP4 (Video)</button>
-                            <button id="btn-mp3" class="btn format-btn">Descargar MP3 (Audio)</button>
+                if (data.success) {
+                    // Renderizar la miniatura, título y botón de descarga en pantalla
+                    resultContainer.innerHTML = `
+                        <div class="video-card" style="margin-top: 15px; text-align: center;">
+                            <img src="${data.thumbnail}" alt="Miniatura" style="max-width: 100%; height: auto; border-radius: 8px; max-height: 200px;" />
+                            <h3>${data.title}</h3>
+                            <button id="downloadFinalBtn" style="background: #28a745; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; margin-top: 10px; font-weight: bold;">
+                                Descargar Archivo
+                            </button>
                         </div>
-                    </div>
-                `;
+                    `;
 
-                // Eventos para los botones de descarga final
-                document.getElementById('btn-mp4').addEventListener('click', () => triggerDownload('mp4'));
-                document.getElementById('btn-mp3').addEventListener('click', () => triggerDownload('mp3'));
-
-            } else {
-                resultDiv.innerHTML = `<p class="error">Error: ${data.error || 'No se pudo procesar el video'}</p>`;
+                    // Acción al hacer clic en el botón de descarga final
+                    document.getElementById('downloadFinalBtn').addEventListener('click', () => {
+                        // Abrir el enlace de descarga directa en una nueva pestaña
+                        window.open(data.download_url, '_blank');
+                    });
+                }
+            } catch (error) {
+                if (resultContainer) {
+                    resultContainer.innerHTML = `<p style="color: red;">Error: ${error.message}</p>`;
+                }
             }
-        } catch (err) {
-            resultDiv.innerHTML = `<p class="error">Error de conexión con el servidor.</p>`;
-        }
-    });
-
-    async function triggerDownload(type) {
-        resultDiv.innerHTML += `<p class="loading">Generando enlace en ${type.toUpperCase()}...</p>`;
-        
-        try {
-            const response = await fetch('/api/download', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ url: currentUrl, type: type })
-            });
-
-            const data = await response.json();
-
-            if (response.ok && data.success) {
-                // Abrir o redirigir al enlace de descarga directa
-                window.open(data.download_url, '_blank');
-                resultDiv.querySelector('.loading').remove();
-            } else {
-                alert('No se pudo generar el archivo.');
-            }
-        } catch (e) {
-            alert('Error al descargar.');
-        }
+        });
     }
 });
