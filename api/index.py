@@ -1,3 +1,4 @@
+
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlparse
 import json
@@ -6,29 +7,35 @@ import json
 class handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
-        length = int(self.headers.get("Content-Length", 0))
-        data = json.loads(self.rfile.read(length))
+        try:
+            length = int(self.headers.get("Content-Length", 0))
 
-        url = data.get("url", "")
-        parsed = urlparse(url)
+            if length <= 0 or length > 10000:
+                return self.error("Solicitud inválida")
 
-        if parsed.scheme not in ("http", "https"):
-            return self.error("Enlace inválido")
+            data = json.loads(self.rfile.read(length))
+            url = data.get("url", "").strip()
 
-        if not parsed.netloc:
-            return self.error("Enlace inválido")
+            parsed = urlparse(url)
 
-        response = {
-            "success": True,
-            "message": "Enlace recibido",
-            "download_url": url
-        }
+            if parsed.scheme not in ("http", "https") or not parsed.hostname:
+                return self.error("Enlace inválido")
 
-        self.send_response(200)
-        self.send_header("Content-Type", "application/json")
-        self.end_headers()
+            response = {
+                "success": True,
+                "message": "Enlace recibido correctamente",
+                "host": parsed.hostname,
+                "download_url": None
+            }
 
-        self.wfile.write(json.dumps(response).encode())
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+
+            self.wfile.write(json.dumps(response).encode())
+
+        except Exception:
+            self.error("No se pudo procesar el enlace")
 
     def error(self, message):
         self.send_response(400)
