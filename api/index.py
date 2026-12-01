@@ -1,47 +1,70 @@
 
-from http.server import BaseHTTPRequestHandler
-from urllib.parse import urlparse
-import json
+async function checkLink() {
+  const input = document.getElementById("videoUrl");
+  const message = document.getElementById("message");
+  const url = input.value.trim();
 
+  if (!url) {
+    message.textContent = "⚠️ Pega un enlace primero.";
+    return;
+  }
 
-class handler(BaseHTTPRequestHandler):
+  let parsed;
 
-    def do_POST(self):
-        try:
-            length = int(self.headers.get("Content-Length", 0))
+  try {
+    parsed = new URL(url);
 
-            if length <= 0 or length > 10000:
-                return self.error("Solicitud inválida")
+    if (!["http:", "https:"].includes(parsed.protocol)) {
+      throw new Error();
+    }
+  } catch {
+    message.textContent = "⚠️ El enlace no es válido.";
+    return;
+  }
 
-            data = json.loads(self.rfile.read(length))
-            url = data.get("url", "").strip()
+  message.textContent = "⏳ Comprobando enlace...";
 
-            parsed = urlparse(url)
+  try {
+    const response = await fetch("/api", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ url })
+    });
 
-            if parsed.scheme not in ("http", "https") or not parsed.hostname:
-                return self.error("Enlace inválido")
+    const result = await response.json();
 
-            response = {
-                "success": True,
-                "message": "Enlace recibido correctamente",
-                "host": parsed.hostname,
-                "download_url": None
-            }
+    if (!response.ok) {
+      throw new Error(result.error);
+    }
 
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
-            self.end_headers()
+    const extension = parsed.pathname.split(".").pop().toLowerCase();
 
-            self.wfile.write(json.dumps(response).encode())
+    if (!["mp4", "webm", "mov"].includes(extension)) {
+      message.textContent =
+        "✓ Enlace reconocido, pero todavía no es un archivo de video directo compatible.";
+      return;
+    }
 
-        except Exception:
-            self.error("No se pudo procesar el enlace")
+    const link = document.createElement("a");
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "Abrir video";
+    link.style.color = "#b995ff";
+    link.style.display = "inline-block";
+    link.style.marginTop = "12px";
 
-    def error(self, message):
-        self.send_response(400)
-        self.send_header("Content-Type", "application/json")
-        self.end_headers()
+    message.textContent = "✓ Video detectado: ";
 
-        self.wfile.write(
-            json.dumps({"error": message}).encode()
-        )
+    const oldLink = document.getElementById("videoResult");
+    if (oldLink) oldLink.remove();
+
+    link.id = "videoResult";
+    message.appendChild(link);
+
+  } catch (error) {
+    message.textContent = "❌ No se pudo comprobar el enlace.";
+  }
+}
