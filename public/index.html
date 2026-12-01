@@ -1,0 +1,282 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vidora - Descarga de videos</title>
+<meta name="description" content="Vidora, una forma sencilla de gestionar tus videos.">
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 50% 0%, #30205c 0%, transparent 55%),
+    #0c0b14;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+
+header {
+  height: 85px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 9%;
+  border-bottom: 1px solid #ffffff12;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.logo-icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg,#9855ff,#5730c9);
+  border-radius: 12px;
+  font-size: 22px;
+}
+
+.status {
+  color: #8df5bd;
+  font-size: 12px;
+  border: 1px solid #286b4c;
+  padding: 8px 13px;
+  border-radius: 20px;
+}
+
+main {
+  width: 90%;
+  max-width: 850px;
+  margin: 100px auto 80px;
+  text-align: center;
+}
+
+.tag {
+  display: inline-block;
+  color: #c3a4ff;
+  background: #8654ff20;
+  border: 1px solid #8654ff50;
+  border-radius: 30px;
+  padding: 9px 17px;
+  font-size: 12px;
+  margin-bottom: 25px;
+}
+
+h1 {
+  font-size: clamp(38px, 7vw, 65px);
+  line-height: 1.12;
+  letter-spacing: -2px;
+}
+
+h1 span {
+  background: linear-gradient(90deg,#a875ff,#63b8ff);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+.subtitle {
+  color: #aaa6bd;
+  margin: 22px auto 38px;
+  line-height: 1.7;
+  max-width: 540px;
+}
+
+.download-box {
+  background: #171523;
+  border: 1px solid #39304f;
+  border-radius: 19px;
+  padding: 12px;
+  display: flex;
+  gap: 10px;
+  box-shadow: 0 20px 70px #0006;
+}
+
+.download-box input {
+  flex: 1;
+  min-width: 0;
+  padding: 17px;
+  color: white;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 15px;
+}
+
+.download-box input::placeholder {
+  color: #777187;
+}
+
+.download-box button {
+  border: none;
+  border-radius: 12px;
+  padding: 0 24px;
+  color: white;
+  background: linear-gradient(135deg,#9657ff,#6135ce);
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: .2s;
+}
+
+.download-box button:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.2);
+}
+
+#message {
+  color: #c5b5eb;
+  margin-top: 17px;
+  min-height: 22px;
+  font-size: 13px;
+}
+
+.features {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 18px;
+  margin-top: 75px;
+}
+
+.feature {
+  padding: 25px 15px;
+  background: #171523aa;
+  border: 1px solid #ffffff12;
+  border-radius: 16px;
+}
+
+.feature .icon {
+  font-size: 27px;
+  margin-bottom: 13px;
+}
+
+.feature h3 {
+  font-size: 15px;
+  margin-bottom: 9px;
+}
+
+.feature p {
+  color: #9994aa;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+footer {
+  text-align: center;
+  padding: 25px;
+  color: #777187;
+  font-size: 12px;
+  border-top: 1px solid #ffffff10;
+}
+
+@media(max-width:600px) {
+  header { padding: 0 6%; }
+  main { margin-top: 75px; }
+  .download-box { flex-direction: column; }
+  .download-box input { padding: 15px 10px; }
+  .download-box button { padding: 17px; }
+  .features { grid-template-columns: 1fr; margin-top: 45px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">▶</div>
+    VIDORA
+  </div>
+  <div class="status">● ONLINE</div>
+</header>
+
+<main>
+  <div class="tag">✦ SIMPLE · RÁPIDO · GRATIS</div>
+
+  <h1>Tus videos,<br><span>a tu manera.</span></h1>
+
+  <p class="subtitle">
+    Pega un enlace de video y descubre una forma sencilla
+    de gestionar tu contenido favorito.
+  </p>
+
+  <div class="download-box">
+    <input
+      id="videoUrl"
+      type="url"
+      placeholder="Pega aquí tu enlace..."
+    >
+    <button onclick="checkLink()">↓ Descargar</button>
+  </div>
+
+  <p id="message">
+    Utiliza enlaces directos o contenido que tengas permiso para descargar.
+  </p>
+
+  <section class="features">
+    <div class="feature">
+      <div class="icon">⚡</div>
+      <h3>Fácil de usar</h3>
+      <p>Una interfaz sencilla y directa.</p>
+    </div>
+
+    <div class="feature">
+      <div class="icon">🔗</div>
+      <h3>Enlaces</h3>
+      <p>Prepara enlaces de video compatibles.</p>
+    </div>
+
+    <div class="feature">
+      <div class="icon">🔒</div>
+      <h3>Simple y seguro</h3>
+      <p>Sin complicaciones innecesarias.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  © 2026 VIDORA · Todos los derechos reservados.
+</footer>
+
+<script>
+function checkLink() {
+  const input = document.getElementById("videoUrl");
+  const message = document.getElementById("message");
+  const url = input.value.trim();
+
+  if (!url) {
+    message.textContent = "⚠️ Primero pega un enlace.";
+    return;
+  }
+
+  try {
+    const parsed = new URL(url);
+
+    if (!["http:", "https:"].includes(parsed.protocol)) {
+      throw new Error();
+    }
+
+    message.textContent =
+      "✓ Enlace válido. El sistema de descarga todavía está pendiente de conectar.";
+
+  } catch {
+    message.textContent = "⚠️ Introduce un enlace válido que comience con https://";
+  }
+}
+</script>
+
+</body>
+</html>
