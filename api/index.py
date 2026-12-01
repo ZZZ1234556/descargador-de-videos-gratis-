@@ -16,7 +16,9 @@ def download_video():
         ydl_opts = {
             'quiet': True,
             'no_warnings': True,
-            'format': 'best' if file_type == 'mp4' else 'bestaudio/best'
+            'format': 'best' if file_type == 'mp4' else 'bestaudio/best',
+            # Evitar que falle por certificados o bloqueos simples
+            'nocheckcertificate': True,
         }
 
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
@@ -25,7 +27,6 @@ def download_video():
             thumbnail = info.get('thumbnail', '')
             download_url = info.get('url', '')
             
-            # Fallback por si la URL directa no viene en la raíz
             if not download_url and 'formats' in info and len(info['formats']) > 0:
                 download_url = info['formats'][-1].get('url', '')
 
@@ -37,7 +38,11 @@ def download_video():
             'type': file_type
         })
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        # Devuelve el error real de yt-dlp para saber si YouTube bloqueó la IP
+        error_message = str(e)
+        if "Sign in" in error_message or "bot" in error_message:
+            error_message = "YouTube bloqueó la solicitud del servidor. Prueba con un enlace de TikTok o Instagram."
+        return jsonify({'error': error_message}), 500
 
 if __name__ == '__main__':
     app.run(debug=True)
