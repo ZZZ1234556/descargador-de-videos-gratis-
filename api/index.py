@@ -1,70 +1,55 @@
+from flask import Flask, request, jsonify
+import yt_dlp
 
-async function checkLink() {
-  const input = document.getElementById("videoUrl");
-  const message = document.getElementById("message");
-  const url = input.value.trim();
+app = Flask(__name__)
 
-  if (!url) {
-    message.textContent = "⚠️ Pega un enlace primero.";
-    return;
-  }
+@app.route('/api/download', methods=['POST'])
+def download_video():
+    data = request.get_json()
+    url = data.get('url')
+    file_type = data.get('type', 'mp4') # 'mp4' o 'mp3'
+    
+    if not url:
+        return jsonify({'error': 'No se proporcionó ninguna URL'}), 400
 
-  let parsed;
+    # Configurar yt-dlp según el formato elegido
+    if file_type == 'mp3':
+        ydl_opts = {
+            'format': 'bestaudio/best',
+            'quiet': True,
+            'no_warnings': True,
+        }
+    else:
+        ydl_opts = {
+            'format': 'best',
+            'quiet': True,
+            'no_warnings': True,
+        }
 
-  try {
-    parsed = new URL(url);
+    try:
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            info = yt_dlp.YoutubeDL({'quiet': True}).extract_info(url, download=False)
+            title = info.get('title', 'video')
+            thumbnail = info.get('thumbnail')
+            
+            # Extraer la URL específica para el formato solicitado
+            if file_type == 'mp3':
+                # Buscamos un stream de audio o el mejor enlace disponible
+                formats = info.get('formats', [])
+                audio_formats = [f for f in formats if f.get('acodec') != 'none' and f.get('vcodec') == 'none']
+                download_url = audio_formats[-1]['url'] if audio_formats else info.get('url')
+            else:
+                download_url = info.get('url')
+            
+            return jsonify({
+                'success': True,
+                'title': title,
+                'download_url': download_url,
+                'thumbnail': thumbnail,
+                'type': file_type
+            })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
 
-    if (!["http:", "https:"].includes(parsed.protocol)) {
-      throw new Error();
-    }
-  } catch {
-    message.textContent = "⚠️ El enlace no es válido.";
-    return;
-  }
-
-  message.textContent = "⏳ Comprobando enlace...";
-
-  try {
-    const response = await fetch("/api", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ url })
-    });
-
-    const result = await response.json();
-
-    if (!response.ok) {
-      throw new Error(result.error);
-    }
-
-    const extension = parsed.pathname.split(".").pop().toLowerCase();
-
-    if (!["mp4", "webm", "mov"].includes(extension)) {
-      message.textContent =
-        "✓ Enlace reconocido, pero todavía no es un archivo de video directo compatible.";
-      return;
-    }
-
-    const link = document.createElement("a");
-    link.href = url;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.textContent = "Abrir video";
-    link.style.color = "#b995ff";
-    link.style.display = "inline-block";
-    link.style.marginTop = "12px";
-
-    message.textContent = "✓ Video detectado: ";
-
-    const oldLink = document.getElementById("videoResult");
-    if (oldLink) oldLink.remove();
-
-    link.id = "videoResult";
-    message.appendChild(link);
-
-  } catch (error) {
-    message.textContent = "❌ No se pudo comprobar el enlace.";
-  }
-}
+if __name__ == '__main__':
+    app.run(debug=True)

@@ -1,57 +1,74 @@
+document.addEventListener('DOMContentLoaded', () => {
+    const form = document.getElementById('download-form');
+    const urlInput = document.getElementById('url-input');
+    const resultDiv = document.getElementById('result');
 
-async function checkLink() {
-  const input = document.getElementById("videoUrl");
-  const message = document.getElementById("message");
-  const url = input.value.trim();
+    let currentUrl = '';
 
-  document.getElementById("videoResult")?.remove();
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        currentUrl = urlInput.value.trim();
+        if (!currentUrl) return;
 
-  if (!url) {
-    message.textContent = "⚠️ Pega un enlace primero.";
-    return;
-  }
+        resultDiv.innerHTML = '<p class="loading">Cargando información del video...</p>';
 
-  try {
-    const parsed = new URL(url);
+        try {
+            // Hacemos una consulta rápida solo para obtener el título y la miniatura
+            const response = await fetch('/api/download', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ url: currentUrl, type: 'mp4' })
+            });
 
-    if (!["http:", "https:"].includes(parsed.protocol)) {
-      throw new Error("Enlace inválido");
-    }
+            const data = await response.json();
 
-    message.textContent = "⏳ Comprobando enlace...";
+            if (response.ok && data.success) {
+                // Mostramos la "ventanita" o tarjeta con opciones de formato
+                resultDiv.innerHTML = `
+                    <div class="video-card">
+                        <img src="${data.thumbnail}" alt="Miniatura" class="thumb">
+                        <h3>${data.title}</h3>
+                        <p>Elige el formato de descarga:</p>
+                        <div class="format-buttons">
+                            <button id="btn-mp4" class="btn format-btn">Descargar MP4 (Video)</button>
+                            <button id="btn-mp3" class="btn format-btn">Descargar MP3 (Audio)</button>
+                        </div>
+                    </div>
+                `;
 
-    const response = await fetch("/api", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url })
+                // Eventos para los botones de descarga final
+                document.getElementById('btn-mp4').addEventListener('click', () => triggerDownload('mp4'));
+                document.getElementById('btn-mp3').addEventListener('click', () => triggerDownload('mp3'));
+
+            } else {
+                resultDiv.innerHTML = `<p class="error">Error: ${data.error || 'No se pudo procesar el video'}</p>`;
+            }
+        } catch (err) {
+            resultDiv.innerHTML = `<p class="error">Error de conexión con el servidor.</p>`;
+        }
     });
 
-    const result = await response.json();
+    async function triggerDownload(type) {
+        resultDiv.innerHTML += `<p class="loading">Generando enlace en ${type.toUpperCase()}...</p>`;
+        
+        try {
+            const response = await fetch('/api/download', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ url: currentUrl, type: type })
+            });
 
-    if (!response.ok) {
-      throw new Error(result.error);
+            const data = await response.json();
+
+            if (response.ok && data.success) {
+                // Abrir o redirigir al enlace de descarga directa
+                window.open(data.download_url, '_blank');
+                resultDiv.querySelector('.loading').remove();
+            } else {
+                alert('No se pudo generar el archivo.');
+            }
+        } catch (e) {
+            alert('Error al descargar.');
+        }
     }
-
-    const extension = parsed.pathname.split(".").pop().toLowerCase();
-
-    if (!["mp4", "webm", "mov"].includes(extension)) {
-      message.textContent =
-        "✓ Enlace reconocido, pero no es un archivo directo compatible.";
-      return;
-    }
-
-    message.textContent = "✓ Video detectado. ";
-
-    const link = document.createElement("a");
-    link.id = "videoResult";
-    link.href = url;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.textContent = "Abrir video";
-
-    message.appendChild(link);
-
-  } catch (error) {
-    message.textContent = "❌ " + error.message;
-  }
-}
+});
