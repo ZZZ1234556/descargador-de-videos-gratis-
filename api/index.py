@@ -1,7 +1,15 @@
-from flask import Flask, request, jsonify
+import os
+from flask import Flask, request, jsonify, send_from_directory
 import yt_dlp
 
-app = Flask(__name__)
+# Configuramos la ruta absoluta a la carpeta 'public'
+public_folder = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'public'))
+app = Flask(__name__, static_folder=public_folder, static_url_path='')
+
+# Ruta principal para que cargue index.html al entrar a la web
+@app.route('/')
+def serve_index():
+    return send_from_directory(app.static_folder, 'index.html')
 
 @app.route('/api/download', methods=['POST'])
 def download_video():
@@ -17,7 +25,6 @@ def download_video():
             'quiet': True,
             'no_warnings': True,
             'format': 'best' if file_type == 'mp4' else 'bestaudio/best',
-            # Evitar que falle por certificados o bloqueos simples
             'nocheckcertificate': True,
         }
 
@@ -38,7 +45,6 @@ def download_video():
             'type': file_type
         })
     except Exception as e:
-        # Devuelve el error real de yt-dlp para saber si YouTube bloqueó la IP
         error_message = str(e)
         if "Sign in" in error_message or "bot" in error_message:
             error_message = "YouTube bloqueó la solicitud del servidor. Prueba con un enlace de TikTok o Instagram."
